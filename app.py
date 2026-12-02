@@ -10,7 +10,8 @@
 #
 # The model is loaded ONCE at startup. Where it comes from:
 #   MODEL_ID env var — a HF Hub repo id (e.g. yourname/fairmod-muril) or a
-#   local folder. Default: checkpoints/muril_pooled/final
+#   local folder. Default: checkpoints/muril_emoji/final (emoji-aware model,
+#   EMOJI_MODULE.md), falling back to checkpoints/muril_pooled/final if absent.
 #   For a private Hub repo, set HF_TOKEN as a Space secret.
 #
 # RUN LOCALLY : MODEL_ID=/path/to/final python app.py   → http://localhost:7860
@@ -35,7 +36,9 @@ from fairmod_explain import FairModExplainer, clean_text, normalise
 from moderation import make_router as make_moderation_router
 from evaluation import make_router as make_evaluation_router
 
-MODEL_ID     = os.environ.get('MODEL_ID', 'checkpoints/muril_pooled/final')
+EMOJI_MODEL  = 'checkpoints/muril_emoji/final'
+BASE_MODEL   = 'checkpoints/muril_pooled/final'
+MODEL_ID     = os.environ.get('MODEL_ID') or (EMOJI_MODEL if os.path.isdir(EMOJI_MODEL) else BASE_MODEL)
 MAX_CHARS    = 5000     # hard cap on input size; the model only reads 128 tokens anyway
 MAX_CSV_ROWS = 2000     # CPU Basic Space: keep bulk jobs to well under a minute
 
