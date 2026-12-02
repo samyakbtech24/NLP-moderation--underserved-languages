@@ -23,12 +23,23 @@ type Props = {
   onResult?: (result: ClassifyResponse | null) => void;
 };
 
-const CHIP_BG: Record<string, string> = {
-  Hindi: "var(--sun)",
-  Kannada: "var(--pink)",
-  Marathi: "var(--sky)",
-  Bengali: "var(--violet-soft)",
-};
+/**
+ * Which example chip should look selected for the current input.
+ * Before: chips had fixed colours, and Hindi's slot (--sun) is the theme's red, so the
+ * Hindi chip always looked active / "abusive" whatever was typed.
+ * Now: the chip whose example is in the box is active. Otherwise the chip whose script
+ * matches the text is (Kannada and Bengali scripts are unique; Devanagari is shared by
+ * Hindi and Marathi, so it marks neither). Empty or Latin text marks none.
+ */
+function activeExample(text: string): string | null {
+  const t = text.trim();
+  if (!t) return null;
+  const exact = EXAMPLES.find((ex) => ex.text.trim() === t);
+  if (exact) return exact.lang;
+  if (/[ಀ-೿]/.test(t)) return "Kannada";
+  if (/[ঀ-৿]/.test(t)) return "Bengali";
+  return null;
+}
 
 export function AnalyzePanel({ seedText, seedNonce, onResult }: Props) {
   const [text, setText] = useState("");
@@ -136,20 +147,23 @@ export function AnalyzePanel({ seedText, seedNonce, onResult }: Props) {
         <div>
           <p className="nb-label mb-2">Try an example</p>
           <div className="flex flex-wrap gap-2.5">
-            {EXAMPLES.map((ex) => (
-              <button
-                key={ex.lang}
-                type="button"
-                onClick={() => {
-                  setText(ex.text);
-                  areaRef.current?.focus();
-                }}
-                className="nb-btn nb-btn--sm wiggle-hover"
-                style={{ background: CHIP_BG[ex.lang] }}
-              >
-                {ex.lang}
-              </button>
-            ))}
+            {EXAMPLES.map((ex) => {
+              const on = activeExample(text) === ex.lang;
+              return (
+                <button
+                  key={ex.lang}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => {
+                    setText(ex.text);
+                    areaRef.current?.focus();
+                  }}
+                  className={`nb-btn nb-btn--sm wiggle-hover ${on ? "nb-btn--ink" : ""}`}
+                >
+                  {ex.lang}
+                </button>
+              );
+            })}
           </div>
         </div>
 
