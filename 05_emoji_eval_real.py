@@ -26,7 +26,8 @@ if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8')
 
 ap = argparse.ArgumentParser()
-ap.add_argument('--models', default='checkpoints/muril_pooled/final,checkpoints/muril_emoji/final')
+ap.add_argument('--models', default='checkpoints/muril_pooled/final,checkpoints/muril_emoji/final,'
+                    'checkpoints/muril_emoji_v2/final,checkpoints/muril_emoji_v3/final')
 ap.add_argument('--tag', default='real')
 args = ap.parse_args()
 
@@ -36,6 +37,14 @@ def load_sets():
     t = pd.read_csv('processed/test.csv')
     t['text'] = t.text.astype(str).map(clean_text)
     sets['fairmod_test'] = t[['text', 'label', 'language']]
+    # Romanised (Hinglish) copy of the real hi/mr test rows — same labels, Latin script
+    from romanize_augment import romanise_rows, build_solicitation
+    r = romanise_rows(t, 100000, seed=7)
+    r['language'] = 'hi/mr-roman'
+    sets['fairmod_test_romanised'] = r
+    s = build_solicitation('heldout', 800, seed=7)
+    s['language'] = 'mixed'
+    sets['solicitation_heldout'] = s[['text', 'label', 'language']]
     for name, path in [('hatemojicheck', 'external/hatemojicheck_test.csv'),
                        ('hatemojibuild_test', 'external/hatemojibuild_test.csv')]:
         if os.path.isfile(path):

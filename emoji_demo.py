@@ -10,7 +10,7 @@ import sys
 from fairmod_explain import FairModExplainer, clean_text
 
 ORIG = 'checkpoints/muril_pooled/final'
-NEW = 'checkpoints/muril_emoji/final'
+NEW = 'checkpoints/muril_emoji_v3/final'
 
 EXAMPLES = [
     'आप बहुत प्यारे हो 🙏🌹',

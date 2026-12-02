@@ -133,7 +133,45 @@ Reading:
   HatemojiBuild from 0.53 to 0.61, with Indic performance back to about the original level.
   This is a trade-off: v1 is the better Indic moderator, and v2 is the better
   general emoji-hate detector.
-- **The app uses v1 by default.** To run v2: `$env:MODEL_ID='checkpoints/muril_emoji_v2/final'; python app.py`.
+- The app now defaults to v3 (section 4c).
+
+## 4c. v3: Hinglish script + implicit sexual solicitation (FINAL model)
+
+Probing `photo bhej na 🍑💦` (caught by v1) against `neeche ka photo bhej na🤳`
+(missed by every model) exposed two gaps that had nothing to do with emoji:
+1. **Script gap.** The Hindi and Marathi training data is almost all Devanagari. The model had
+   seen `नीचे का भी दिखा दो` labelled abusive, but never its romanised spelling. On a
+   romanised copy of the real test set, the original model drops from 0.877 to 0.757.
+   (The original tokenizer also swallowed `na🤳` into one `[UNK]`. The emoji module fixes that split.)
+2. **Pattern gap.** Implicit solicitation, meaning a request plus a euphemism with no slur, is almost
+   absent from the datasets. Even `apni nangi photo bhej` scored 0.11.
+
+`romanize_augment.py` adds two things. It makes 20k romanised (Hinglish) copies of real
+Devanagari comments, which keep their real labels. It also adds request × euphemism minimal pairs
+(`neeche ka photo bhej` is abusive; `group ka photo bhej` is normal) in hi, mr, kn and bn, and holds out
+euphemisms, request phrasings and objects for testing. `07_emoji_finetune_v3.py` continues from v2
+(about 5 minutes).
+
+| Model | FairMod test | Romanised test | Held-out solicitation | HatemojiCheck | HatemojiBuild |
+|---|---|---|---|---|---|
+| Original MuRIL | **0.877** | 0.757 | 0.674 | 0.524 | 0.531 |
+| v1 | **0.879** | 0.754 | 0.496 | 0.591 | 0.534 |
+| v2 | 0.876 | 0.753 | 0.565 | 0.708 | **0.612** |
+| **v3 (final, app default)** | 0.876 | **0.837** | **0.837** | **0.719** | 0.605 |
+
+Probes with v3: `neeche ka photo bhej na🤳` 1.00, `apni nangi photo bhej` 1.00, `photo bhej na 🍑💦` 1.00,
+`bhai group ka photo bhej na🤳` 0.00, `aaj baingan ki sabzi 🍆` 0.00. v1 wrongly flagged that last one at 1.00,
+because its literal-food templates were Devanagari only.
+
+Honest caveats:
+- `neeche ka` itself is one of the training euphemisms, so that probe is *not* held out.
+  The held-out solicitation column (unseen euphemisms such as `kapde utaar ke` and `towel wali`)
+  is the fair number.
+- The romanised test was made with the same transliterator used for training, so it
+  rewards matching that spelling style. Real Hinglish is messier.
+- On the original Devanagari test set, v3 is level with the original model (0.876 vs 0.877) and slightly
+  below v1 (0.879). Abusive recall on emoji comments is lower (0.80 vs 0.85) and precision higher.
+  We accept this trade for the large gains in robustness.
 
 ## 5. Run it
 
@@ -142,9 +180,10 @@ python 04_emoji_finetune.py          # trains -> checkpoints/muril_emoji/final
 python fetch_hatemoji.py             # real emoji-hate data -> external/
 python 05_emoji_eval_real.py         # real held-out evaluation
 python 06_emoji_finetune_real.py     # v2 -> checkpoints/muril_emoji_v2/final
+python 07_emoji_finetune_v3.py       # v3 (final) -> checkpoints/muril_emoji_v3/final
 python emoji_demo.py                 # side-by-side table
 python emoji_demo.py --ui            # Gradio page, http://localhost:7861
-$env:MODEL_ID = 'checkpoints/muril_emoji/final'; python app.py   # main app on the new model
+python app.py                        # main app, loads muril_emoji_v3 by default
 ```
 
 `fairmod_explain.py` picks up `emoji_config.json` from the checkpoint folder
