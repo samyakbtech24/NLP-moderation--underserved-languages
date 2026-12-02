@@ -33,6 +33,7 @@ export type Metrics = Block & {
   total: number;
   unlabelled: number;
   by_language: Record<string, Block>;
+  by_emoji?: Record<string, Block>;
   mean_confidence_correct: number | null;
   mean_confidence_wrong: number | null;
   mean_latency_ms: number | null;
@@ -40,7 +41,16 @@ export type Metrics = Block & {
 
 export type SavedRun = { id: number; name: string; source: string; created_at: string; n: number; metrics: Metrics };
 
-export type Dataset = { name: string; total: number; languages: Record<string, { abusive: number; normal: number }> };
+export type Dataset = {
+  name: string;
+  total: number;
+  languages: Record<string, { abusive: number; normal: number }>;
+  with_emoji?: number;
+  extras?: string[];
+};
+
+/** True if the text contains at least one emoji (pictographic codepoint). */
+export const hasEmoji = (t: string) => /\p{Extended_Pictographic}/u.test(t);
 
 // ─── API ─────────────────────────────────────────────────────────────────
 
@@ -63,9 +73,10 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const evalApi = {
   datasets: () => call<Dataset>("datasets"),
-  sample: (perCell: number, languages: string[], seed: number) =>
-    call<{ items: { id: string; text: string; label: Label; language: string }[] }>(
-      `sample?per_cell=${perCell}&languages=${languages.join(",")}&seed=${seed}`,
+  sample: (perCell: number, languages: string[], seed: number, emojiShare = 0.5, extras: string[] = []) =>
+    call<{ items: { id: string; text: string; label: Label; language: string; source?: string }[] }>(
+      `sample?per_cell=${perCell}&languages=${languages.join(",")}&seed=${seed}` +
+        `&emoji_share=${emojiShare}&extras=${extras.join(",")}`,
     ),
   predict: (items: EvalItem[], explain: boolean, signal?: AbortSignal) =>
     call<{ results: EvalResult[] }>("predict", { method: "POST", body: JSON.stringify({ items, explain }), signal }),
@@ -166,6 +177,14 @@ export function computeMetrics(results: EvalResult[]): Metrics {
     total: results.length,
     unlabelled: results.length - scored.length,
     by_language: Object.fromEntries(langs.map((l) => [l, block(scored.filter((r) => (r.language || "other") === l))])),
+    by_emoji: Object.fromEntries(
+      [
+        ["with emoji", scored.filter((r) => hasEmoji(r.text))],
+        ["text only", scored.filter((r) => !hasEmoji(r.text))],
+      ]
+        .filter(([, rows]) => (rows as EvalResult[]).length)
+        .map(([k, rows]) => [k as string, block(rows as EvalResult[])]),
+    ),
     mean_confidence_correct: mean(right),
     mean_confidence_wrong: mean(wrong),
     mean_latency_ms: mean(lat),

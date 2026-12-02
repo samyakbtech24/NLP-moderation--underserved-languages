@@ -134,6 +134,9 @@ export const LANG_NAMES: Record<string, string> = {
   kn: "Kannada",
   mr: "Marathi",
   bn: "Bengali",
+  en: "English emoji hate (Hatemoji)",
+  "hi-roman": "Hindi/Marathi romanised",
+  solicit: "Solicitation probes",
   other: "Other / mixed",
 };
 

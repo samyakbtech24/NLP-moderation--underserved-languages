@@ -30,6 +30,12 @@ const SOURCES: { id: Source; label: string; hint: string }[] = [
 ];
 
 const ALL_LANGS = ["hi", "kn", "mr", "bn"];
+const EMOJI_SHARES = [0, 0.25, 0.5, 0.75, 1];
+const EXTRA_SUITES: { id: string; label: string; hint: string }[] = [
+  { id: "hatemoji", label: "Hatemoji (EN)", hint: "HatemojiCheck + HatemojiBuild test: real emoji-based hate" },
+  { id: "romanised", label: "Romanised hi/mr", hint: "Real test comments written in Latin script (Hinglish)" },
+  { id: "solicitation", label: "Solicitation", hint: "Held-out euphemism / photo-request probes" },
+];
 
 export default function EvaluatePage() {
   const [source, setSource] = useState<Source>("testset");
@@ -37,6 +43,8 @@ export default function EvaluatePage() {
   const [perCell, setPerCell] = useState(10);
   const [langs, setLangs] = useState<string[]>(ALL_LANGS);
   const [seed, setSeed] = useState(42);
+  const [emojiShare, setEmojiShare] = useState(0.5);
+  const [extras, setExtras] = useState<string[]>(EXTRA_SUITES.map((e) => e.id));
   const [paste, setPaste] = useState("");
   const [items, setItems] = useState<EvalItem[] | null>(null);
   const [itemsLabel, setItemsLabel] = useState("");
@@ -74,8 +82,12 @@ export default function EvaluatePage() {
     }
     if (source === "testset") {
       if (!langs.length) throw new Error("Pick at least one language.");
-      const r = await evalApi.sample(perCell, langs, seed);
-      return { list: r.items, label: `Test set · ${perCell}/cell · ${langs.join(",")} · seed ${seed}` };
+      const r = await evalApi.sample(perCell, langs, seed, emojiShare, extras);
+      const ex = extras.length ? ` + ${extras.join(",")}` : "";
+      return {
+        list: r.items,
+        label: `Test set · ${perCell}/cell · ${langs.join(",")} · ${Math.round(emojiShare * 100)}% emoji${ex} · seed ${seed}`,
+      };
     }
     return items ? { list: items, label: itemsLabel } : null;
   }
@@ -158,7 +170,7 @@ export default function EvaluatePage() {
   const rate = progress.done && elapsed ? progress.done / elapsed : 0;
   const eta = rate ? (progress.total - progress.done) / rate : 0;
   const plannedCount =
-    source === "testset" ? perCell * 2 * langs.length : source === "curated" ? CURATED.length : source === "paste" ? itemsFromPaste(paste).length : items?.length ?? 0;
+    source === "testset" ? perCell * 2 * (langs.length + extras.length) : source === "curated" ? CURATED.length : source === "paste" ? itemsFromPaste(paste).length : items?.length ?? 0;
 
   return (
     <div className="shell mx-auto w-full max-w-[90rem] px-4 py-8 sm:px-6 lg:px-8">
@@ -234,13 +246,53 @@ export default function EvaluatePage() {
                       })}
                     </div>
                   </div>
+                  <div>
+                    <p className="nb-label mb-1.5">Comments with emoji (per cell)</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {EMOJI_SHARES.map((v) => (
+                        <button
+                          key={v}
+                          type="button"
+                          aria-pressed={emojiShare === v}
+                          onClick={() => setEmojiShare(v)}
+                          className={`nb-btn nb-btn--sm ${emojiShare === v ? "nb-btn--ink" : ""}`}
+                        >
+                          {Math.round(v * 100)}%
+                        </button>
+                      ))}
+                    </div>
+                    <p className="mt-1 text-[0.7rem] font-medium text-[var(--ink-muted)]">
+                      Plain random sampling gives about 24% emoji. This guarantees the share in every language × label cell.
+                    </p>
+                  </div>
+                  <div>
+                    <p className="nb-label mb-1.5">Emoji &amp; robustness suites (held out)</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {EXTRA_SUITES.filter((e) => !dataset?.extras || dataset.extras.includes(e.id)).map((e) => {
+                        const on = extras.includes(e.id);
+                        return (
+                          <button
+                            key={e.id}
+                            type="button"
+                            title={e.hint}
+                            aria-pressed={on}
+                            onClick={() => setExtras((xs) => (on ? xs.filter((x) => x !== e.id) : [...xs, e.id]))}
+                            className={`nb-btn nb-btn--sm ${on ? "nb-btn--ink" : ""}`}
+                          >
+                            {e.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                   <label className="nb-label">
                     Random seed
                     <input type="number" value={seed} onChange={(e) => setSeed(+e.target.value || 0)} className="nb-input mt-1.5 normal-case tracking-normal" />
                   </label>
                   {dataset && (
                     <p className="text-[0.7rem] font-medium text-[var(--ink-muted)]">
-                      Pool: {dataset.total.toLocaleString()} labelled comments in processed/test.csv.
+                      Pool: {dataset.total.toLocaleString()} labelled comments in processed/test.csv
+                      {dataset.with_emoji != null && <> ({dataset.with_emoji.toLocaleString()} with emoji)</>}.
                     </p>
                   )}
                 </div>

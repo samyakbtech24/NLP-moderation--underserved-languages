@@ -49,6 +49,35 @@ CREATE TABLE IF NOT EXISTS eval_runs (
 """
 
 
+EXTERNAL = 'external'
+
+
+def _extra_suite(name, test_df, per_cell, seed):
+    """Balanced (per_cell per label) frames for one extra suite; [] if unavailable."""
+    import pandas as pd
+
+    def balanced(d, lang, suite):
+        out = []
+        for label in (1, 0):
+            c = d[d.label == label]
+            if len(c):
+                out.append(c.sample(n=min(per_cell, len(c)), random_state=seed)
+                           .assign(language=lang, suite=suite)[['text', 'label', 'language', 'suite']])
+        return out
+
+    if name == 'hatemoji':
+        frames = [pd.read_csv(os.path.join(EXTERNAL, f)) for f in ('hatemojicheck_test.csv', 'hatemojibuild_test.csv')
+                  if os.path.isfile(os.path.join(EXTERNAL, f))]
+        return balanced(pd.concat(frames, ignore_index=True), 'en', 'hatemoji') if frames else []
+    if name == 'romanised':
+        from romanize_augment import romanise_rows
+        return balanced(romanise_rows(test_df, 4 * per_cell + 50, seed=seed), 'hi-roman', 'romanised')
+    if name == 'solicitation':
+        from romanize_augment import build_solicitation
+        return balanced(build_solicitation('heldout', 800, seed=7), 'solicit', 'solicitation')
+    return []
+
+
 def parse_label(v) -> Optional[int]:
     """1 = abusive, 0 = normal, None = unlabelled / unknown."""
     if v is None:
@@ -207,25 +236,52 @@ def make_router(classify: Callable[[str], dict], predict_proba: Callable[[list[s
         langs = {}
         for (lang, label), n in counts.items():
             langs.setdefault(lang, {'abusive': 0, 'normal': 0})['abusive' if label == 1 else 'normal'] = int(n)
-        return {'name': 'FairMod frozen test set', 'path': test_csv, 'total': int(len(df)), 'languages': langs}
+        import emoji
+        n_emoji = int(df.text.astype(str).map(lambda t: emoji.emoji_count(t) > 0).sum())
+        extras = ['romanised', 'solicitation'] + (
+            ['hatemoji'] if os.path.isfile(os.path.join(EXTERNAL, 'hatemojicheck_test.csv')) else [])
+        return {'name': 'FairMod frozen test set', 'path': test_csv, 'total': int(len(df)), 'languages': langs,
+                'with_emoji': n_emoji, 'extras': extras}
 
     @router.get('/sample')
-    def sample(per_cell: int = Query(10, ge=1, le=250), languages: str = 'hi,kn,mr,bn', seed: int = 42):
-        """per_cell items for every language × label pair, so classes and languages are balanced."""
+    def sample(per_cell: int = Query(10, ge=1, le=250), languages: str = 'hi,kn,mr,bn', seed: int = 42,
+               emoji_share: float = Query(0.5, ge=0.0, le=1.0),
+               extras: str = 'hatemoji,romanised,solicitation'):
+        """
+        per_cell items for every language x label pair, so classes and languages are balanced.
+        emoji_share : fraction of each cell drawn from comments that contain emoji (the
+                      rest from text-only comments). Plain random sampling gives only ~24%.
+        extras      : extra held-out emoji/robustness suites, per_cell items per label each:
+                      hatemoji     -> HatemojiCheck + HatemojiBuild test (English emoji hate;
+                                      needs `python fetch_hatemoji.py`)
+                      romanised    -> real hi/mr test comments transliterated to Latin script
+                      solicitation -> held-out euphemism / request phrasings (never trained on)
+        Nothing here overlaps any training data.
+        """
+        import emoji
+        import pandas as pd
         df = load_test()
+        has_emoji = df.text.astype(str).map(lambda t: emoji.emoji_count(t) > 0)
         wanted = [l.strip() for l in languages.split(',') if l.strip()]
         parts = []
         for lang in wanted:
             for label in (1, 0):
                 cell = df[(df.language == lang) & (df.label == label)]
-                if len(cell):
-                    parts.append(cell.sample(n=min(per_cell, len(cell)), random_state=seed))
+                if not len(cell):
+                    continue
+                emo, txt = cell[has_emoji[cell.index]], cell[~has_emoji[cell.index]]
+                n_e = min(round(per_cell * emoji_share), len(emo))
+                n_t = min(per_cell - n_e, len(txt))
+                n_e = min(per_cell - n_t, len(emo))     # top up from emoji rows if text-only ran short
+                parts.append(pd.concat([emo.sample(n=n_e, random_state=seed),
+                                        txt.sample(n=n_t, random_state=seed)]).assign(suite='fairmod_test'))
+        for ex in [e.strip() for e in extras.split(',') if e.strip()]:
+            parts.extend(_extra_suite(ex, df, per_cell, seed))
         if not parts:
             raise HTTPException(status_code=422, detail="No items for those languages.")
-        import pandas as pd
-        out = pd.concat(parts).sample(frac=1, random_state=seed)
-        return {'items': [{'id': f'test-{i}', 'text': r.text, 'label': int(r.label), 'language': r.language,
-                           'source': r.source} for i, r in out.iterrows()]}
+        out = pd.concat(parts, ignore_index=True).sample(frac=1, random_state=seed)
+        return {'items': [{'id': f'{r.suite}-{i}', 'text': r.text, 'label': int(r.label), 'language': r.language,
+                           'source': r.suite} for i, r in out.iterrows()]}
 
     @router.post('/predict')
     def predict(req: PredictRequest):
