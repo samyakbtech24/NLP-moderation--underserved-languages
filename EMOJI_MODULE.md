@@ -98,10 +98,50 @@ Notes:
   does not measure real-world prevalence. A native-speaker check of real emoji
   comments is the next step.
 
+## 4b. Real-data evaluation (`05_emoji_eval_real.py`, `results/emoji_eval_real_v2.json`)
+
+The suite above is synthetic. These numbers come from **real, held-out** data that
+was never trained on:
+- `processed/test.csv`: publisher test splits of MACD (hi, kn), MahaHate (mr) and
+  Bengali HS. 4,994 of its comments contain emoji.
+- **HatemojiCheck**: 3,930 English emoji-hate test cases.
+- **HatemojiBuild test**: 593 real adversarial emoji-hate examples, written by annotators.
+
+The Hatemoji datasets (CC BY 4.0) are gated on Hugging Face, so `fetch_hatemoji.py`
+pulls the copy on the authors' GitHub instead.
+
+| Model | FairMod test F1 (all) | FairMod test F1 (with emoji) | HatemojiCheck F1 | HatemojiBuild test F1 |
+|---|---|---|---|---|
+| Original MuRIL (`muril_pooled`) | 0.8765 | 0.8470 | 0.524 | 0.531 |
+| Emoji-aware v1 (`muril_emoji`) | **0.8789** | **0.8549** | 0.591 | 0.534 |
+| v2: v1 + HatemojiBuild train (`muril_emoji_v2`) | 0.8759 | 0.8495 | **0.708** | **0.612** |
+
+Macro-F1 per language on test comments **with emoji** (n = hi 1,668, kn 2,353, mr 761, bn 212):
+
+| Model | hi | kn | mr | bn |
+|---|---|---|---|---|
+| Original | 0.837 | 0.824 | 0.906 | **0.905** |
+| Emoji-aware v1 | **0.848** | **0.832** | **0.926** | 0.851 |
+| v2 | 0.837 | 0.829 | 0.922 | 0.846 |
+
+Reading:
+- v1 improves real emoji comments in Hindi, Kannada and Marathi, and raises
+  abusive precision on emoji comments from 0.81 to 0.84. Bengali emoji comments get
+  worse, but there are only 212 of them, the smallest subset by far. That is the
+  honest weak spot to look at next.
+- v2 adds real English emoji-hate data. It brings HatemojiCheck from 0.52 to 0.71 and
+  HatemojiBuild from 0.53 to 0.61, with Indic performance back to about the original level.
+  This is a trade-off: v1 is the better Indic moderator, and v2 is the better
+  general emoji-hate detector.
+- **The app uses v1 by default.** To run v2: `$env:MODEL_ID='checkpoints/muril_emoji_v2/final'; python app.py`.
+
 ## 5. Run it
 
 ```powershell
 python 04_emoji_finetune.py          # trains -> checkpoints/muril_emoji/final
+python fetch_hatemoji.py             # real emoji-hate data -> external/
+python 05_emoji_eval_real.py         # real held-out evaluation
+python 06_emoji_finetune_real.py     # v2 -> checkpoints/muril_emoji_v2/final
 python emoji_demo.py                 # side-by-side table
 python emoji_demo.py --ui            # Gradio page, http://localhost:7861
 $env:MODEL_ID = 'checkpoints/muril_emoji/final'; python app.py   # main app on the new model
