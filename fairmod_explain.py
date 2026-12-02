@@ -17,6 +17,7 @@
 #   Devanagari / Kannada / Bengali words in half.
 # =============================================================================
 
+import os
 import re
 import time
 from bisect import bisect_right
@@ -25,6 +26,8 @@ import numpy as np
 import torch
 from captum.attr import LayerIntegratedGradients
 from transformers import AutoTokenizer, AutoModelForSequenceClassification
+
+from fairmod_emoji import EmojiProcessor
 
 MAX_LENGTH = 128     # must match training (master §5.2)
 IG_N_STEPS = 32      # master §5.4 — drop to 16 only if Spaces CPU latency > ~3 s
@@ -56,6 +59,10 @@ class FairModExplainer:
         self.model.to(self.device).eval()
         self.labels = [self.model.config.id2label[i] for i in range(self.model.config.num_labels)]
         self.lig = LayerIntegratedGradients(self._forward, self.model.get_input_embeddings())
+        # Emoji-aware checkpoints (04_emoji_finetune.py) ship an emoji_config.json;
+        # older checkpoints get the identity, so their behaviour is unchanged.
+        self.emoji = EmojiProcessor.load(model_path) if os.path.isdir(model_path) else None
+        self.preprocess = self.emoji or (lambda t: t)
 
     def _forward(self, input_ids, attention_mask):
         logits = self.model(input_ids=input_ids, attention_mask=attention_mask).logits
@@ -65,6 +72,7 @@ class FairModExplainer:
     def predict_proba(self, texts, batch_size=64):
         """Class probabilities, shape (len(texts), 2). Texts are used as given."""
         out = []
+        texts = [self.preprocess(t) for t in texts]
         for i in range(0, len(texts), batch_size):
             enc = self.tokenizer(list(texts[i:i + batch_size]), truncation=True,
                                  max_length=MAX_LENGTH, padding=True, return_tensors='pt')
@@ -89,6 +97,7 @@ class FairModExplainer:
           latency_ms      wall-clock time for prediction + IG
         """
         t0 = time.perf_counter()
+        text = self.preprocess(text)
         enc = self.tokenizer(text, truncation=True, max_length=MAX_LENGTH,
                              return_offsets_mapping=True, return_tensors='pt')
         offsets = enc.pop('offset_mapping')[0].tolist()
