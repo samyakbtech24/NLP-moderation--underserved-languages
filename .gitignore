@@ -14,3 +14,6 @@ data/
 # Python bytecode and local scratch copies of raw datasets
 __pycache__/
 temp/
+
+# Downloaded datasets (python fetch_hatemoji.py)
+external/

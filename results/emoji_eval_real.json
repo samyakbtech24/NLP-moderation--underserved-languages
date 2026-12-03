@@ -1,0 +1,244 @@
+{
+  "muril_pooled": {
+    "fairmod_test": {
+      "all": {
+        "n": 20641,
+        "macro_f1": 0.876493230890937,
+        "abusive_recall": 0.8953560371517028,
+        "abusive_precision": 0.8499216300940439,
+        "acc": 0.876653262923308
+      },
+      "with_emoji": {
+        "n": 4994,
+        "macro_f1": 0.8470102713797434,
+        "abusive_recall": 0.853412734768667,
+        "abusive_precision": 0.8103523270987386,
+        "acc": 0.8486183420104125
+      },
+      "without_emoji": {
+        "n": 15647,
+        "macro_f1": 0.8855761347242104,
+        "abusive_recall": 0.9075529505794592,
+        "abusive_precision": 0.8614236945252244,
+        "acc": 0.8856010736882469
+      },
+      "bn_all": {
+        "n": 2997,
+        "macro_f1": 0.8995354429661182,
+        "abusive_recall": 0.9129129129129129,
+        "abusive_precision": 0.8298453139217471,
+        "acc": 0.9085752419085752
+      },
+      "bn_with_emoji": {
+        "n": 212,
+        "macro_f1": 0.9050604567845947,
+        "abusive_recall": 0.9433962264150944,
+        "abusive_precision": 0.7936507936507936,
+        "acc": 0.9245283018867925
+      },
+      "hi_all": {
+        "n": 6728,
+        "macro_f1": 0.8623667480056854,
+        "abusive_recall": 0.8935926773455377,
+        "abusive_precision": 0.8502994011976048,
+        "acc": 0.8629607609988109
+      },
+      "hi_with_emoji": {
+        "n": 1668,
+        "macro_f1": 0.8370960969690258,
+        "abusive_recall": 0.8058727569331158,
+        "abusive_precision": 0.7853736089030207,
+        "acc": 0.8477218225419664
+      },
+      "kn_all": {
+        "n": 7170,
+        "macro_f1": 0.8581997971602433,
+        "abusive_recall": 0.8713855421686747,
+        "abusive_precision": 0.8313218390804598,
+        "acc": 0.8585774058577406
+      },
+      "kn_with_emoji": {
+        "n": 2353,
+        "macro_f1": 0.8236007347929597,
+        "abusive_recall": 0.8487544483985765,
+        "abusive_precision": 0.7956630525437864,
+        "acc": 0.8236294092647684
+      },
+      "mr_all": {
+        "n": 3746,
+        "macro_f1": 0.9102592000547576,
+        "abusive_recall": 0.9317333333333333,
+        "abusive_precision": 0.8936061381074168,
+        "acc": 0.9103043246129204
+      },
+      "mr_with_emoji": {
+        "n": 761,
+        "macro_f1": 0.9064432289042303,
+        "abusive_recall": 0.9287531806615776,
+        "abusive_precision": 0.8946078431372549,
+        "acc": 0.9067017082785808
+      }
+    },
+    "hatemojicheck": {
+      "all": {
+        "n": 3930,
+        "macro_f1": 0.5241177530823538,
+        "abusive_recall": 0.4193669932177845,
+        "abusive_precision": 0.7734537873523281,
+        "acc": 0.5249363867684478
+      },
+      "with_emoji": {
+        "n": 3342,
+        "macro_f1": 0.5039110904584883,
+        "abusive_recall": 0.36970837253057387,
+        "abusive_precision": 0.7132486388384754,
+        "acc": 0.5044883303411131
+      },
+      "without_emoji": {
+        "n": 588,
+        "macro_f1": 0.5388063862609891,
+        "abusive_recall": 0.6193181818181818,
+        "abusive_precision": 0.9703264094955489,
+        "acc": 0.641156462585034
+      }
+    },
+    "hatemojibuild_test": {
+      "all": {
+        "n": 593,
+        "macro_f1": 0.5312252964426878,
+        "abusive_recall": 0.37987012987012986,
+        "abusive_precision": 0.5909090909090909,
+        "acc": 0.5413153456998314
+      },
+      "with_emoji": {
+        "n": 593,
+        "macro_f1": 0.5312252964426878,
+        "abusive_recall": 0.37987012987012986,
+        "abusive_precision": 0.5909090909090909,
+        "acc": 0.5413153456998314
+      },
+      "without_emoji": {}
+    }
+  },
+  "muril_emoji": {
+    "fairmod_test": {
+      "all": {
+        "n": 20641,
+        "macro_f1": 0.8788524219182503,
+        "abusive_recall": 0.8816305469556244,
+        "abusive_precision": 0.8638018200202224,
+        "acc": 0.8791725207112059
+      },
+      "with_emoji": {
+        "n": 4994,
+        "macro_f1": 0.854897442870016,
+        "abusive_recall": 0.8355474118185983,
+        "abusive_precision": 0.837465564738292,
+        "acc": 0.8572286744092912
+      },
+      "without_emoji": {
+        "n": 15647,
+        "macro_f1": 0.8860910356283997,
+        "abusive_recall": 0.8950313041161583,
+        "abusive_precision": 0.8712396265560166,
+        "acc": 0.8861762638205407
+      },
+      "bn_all": {
+        "n": 2997,
+        "macro_f1": 0.8926468563187269,
+        "abusive_recall": 0.8768768768768769,
+        "abusive_precision": 0.8406909788867563,
+        "acc": 0.9035702369035702
+      },
+      "bn_with_emoji": {
+        "n": 212,
+        "macro_f1": 0.85085127339243,
+        "abusive_recall": 0.8490566037735849,
+        "abusive_precision": 0.7258064516129032,
+        "acc": 0.8820754716981132
+      },
+      "hi_all": {
+        "n": 6728,
+        "macro_f1": 0.8676095338551131,
+        "abusive_recall": 0.8884439359267735,
+        "abusive_precision": 0.8618201997780244,
+        "acc": 0.8680142687277052
+      },
+      "hi_with_emoji": {
+        "n": 1668,
+        "macro_f1": 0.8475448698591862,
+        "abusive_recall": 0.8123980424143556,
+        "abusive_precision": 0.8032258064516129,
+        "acc": 0.8579136690647482
+      },
+      "kn_all": {
+        "n": 7170,
+        "macro_f1": 0.8604850251306478,
+        "abusive_recall": 0.8512048192771084,
+        "abusive_precision": 0.8494138863841298,
+        "acc": 0.8612273361227336
+      },
+      "kn_with_emoji": {
+        "n": 2353,
+        "macro_f1": 0.8315992306835158,
+        "abusive_recall": 0.8122775800711743,
+        "abusive_precision": 0.8322698268003647,
+        "acc": 0.8321291967700808
+      },
+      "mr_all": {
+        "n": 3746,
+        "macro_f1": 0.9140286805793134,
+        "abusive_recall": 0.9253333333333333,
+        "abusive_precision": 0.9050599895670318,
+        "acc": 0.9140416444207154
+      },
+      "mr_with_emoji": {
+        "n": 761,
+        "macro_f1": 0.926290300262903,
+        "abusive_recall": 0.9363867684478372,
+        "abusive_precision": 0.9223057644110275,
+        "acc": 0.926412614980289
+      }
+    },
+    "hatemojicheck": {
+      "all": {
+        "n": 3930,
+        "macro_f1": 0.5913110167415401,
+        "abusive_recall": 0.5486058779201206,
+        "abusive_precision": 0.7947598253275109,
+        "acc": 0.5994910941475827
+      },
+      "with_emoji": {
+        "n": 3342,
+        "macro_f1": 0.5933924851586063,
+        "abusive_recall": 0.5357478833490122,
+        "abusive_precision": 0.7588274483677548,
+        "acc": 0.5963494913225613
+      },
+      "without_emoji": {
+        "n": 588,
+        "macro_f1": 0.5141441702809003,
+        "abusive_recall": 0.6003787878787878,
+        "abusive_precision": 0.9577039274924471,
+        "acc": 0.6173469387755102
+      }
+    },
+    "hatemojibuild_test": {
+      "all": {
+        "n": 593,
+        "macro_f1": 0.5336031004217485,
+        "abusive_recall": 0.4707792207792208,
+        "abusive_precision": 0.562015503875969,
+        "acc": 0.5345699831365935
+      },
+      "with_emoji": {
+        "n": 593,
+        "macro_f1": 0.5336031004217485,
+        "abusive_recall": 0.4707792207792208,
+        "abusive_precision": 0.562015503875969,
+        "acc": 0.5345699831365935
+      },
+      "without_emoji": {}
+    }
+  }
+}
