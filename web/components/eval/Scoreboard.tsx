@@ -1,7 +1,7 @@
 "use client";
 
 import { LANG_NAMES } from "@/lib/console";
-import type { Metrics } from "@/lib/eval";
+import type { Block, Metrics } from "@/lib/eval";
 import { useCountUp } from "@/lib/useCountUp";
 
 const pct = (x: number | null | undefined, d = 1) => (x == null ? "—" : `${(x * 100).toFixed(d)}%`);
@@ -47,39 +47,13 @@ export function Scoreboard({ m, running }: { m: Metrics; running: boolean }) {
 
         <section className="nb-card overflow-hidden">
           <Head title="By language" note="macro-F1 bars start at 0" />
-          <div className="overflow-x-auto">
-            <table className="nb-table w-full min-w-[420px] border-collapse text-left text-sm">
-              <thead>
-                <tr>
-                  <th className="px-4 py-2.5">Language</th>
-                  <th className="px-3 py-2.5 text-right">n</th>
-                  <th className="px-3 py-2.5">Macro-F1</th>
-                  <th className="px-3 py-2.5 text-right">Acc</th>
-                  <th className="px-3 py-2.5 text-right" title="False positives">FP</th>
-                  <th className="px-4 py-2.5 text-right" title="False negatives">FN</th>
-                </tr>
-              </thead>
-              <tbody>
-                {Object.entries(m.by_language).map(([lang, b]) => (
-                  <tr key={lang}>
-                    <td className="px-4 py-2.5 font-bold">{LANG_NAMES[lang] ?? lang}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">{b.n}</td>
-                    <td className="px-3 py-2.5">
-                      <span className="flex items-center gap-2">
-                        <span className="h-3.5 w-20 overflow-hidden rounded border-2 border-[var(--ink)] bg-[var(--paper)]">
-                          <span className="block h-full bg-[var(--ink)] transition-[width] duration-500" style={{ width: `${b.macro_f1 * 100}%` }} />
-                        </span>
-                        <b className="tabular-nums">{b.macro_f1.toFixed(3)}</b>
-                      </span>
-                    </td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">{pct(b.accuracy, 0)}</td>
-                    <td className="px-3 py-2.5 text-right font-bold tabular-nums text-[var(--coral-ink)]">{b.confusion.fp}</td>
-                    <td className="px-4 py-2.5 text-right font-bold tabular-nums text-[var(--coral-ink)]">{b.confusion.fn}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Breakdown rows={m.by_language} first="Language" />
+          {m.by_emoji && Object.keys(m.by_emoji).length > 0 && (
+            <>
+              <div className="border-t-[3px] border-[var(--ink)]" />
+              <Breakdown rows={m.by_emoji} first="Emoji" />
+            </>
+          )}
           <div className="grid grid-cols-2 gap-2.5 border-t-[3px] border-[var(--ink)] p-4 text-sm">
             <Mini label="Mean confidence · right" v={pct(m.mean_confidence_correct)} />
             <Mini label="Mean confidence · wrong" v={pct(m.mean_confidence_wrong)} />
@@ -89,6 +63,44 @@ export function Scoreboard({ m, running }: { m: Metrics; running: boolean }) {
         </section>
       </div>
     </div>
+  );
+}
+
+function Breakdown({ rows, first }: { rows: Record<string, Block>; first: string }) {
+  return (
+  <div className="overflow-x-auto">
+    <table className="nb-table w-full min-w-[420px] border-collapse text-left text-sm">
+      <thead>
+        <tr>
+          <th className="px-4 py-2.5">{first}</th>
+          <th className="px-3 py-2.5 text-right">n</th>
+          <th className="px-3 py-2.5">Macro-F1</th>
+          <th className="px-3 py-2.5 text-right">Acc</th>
+          <th className="px-3 py-2.5 text-right" title="False positives">FP</th>
+          <th className="px-4 py-2.5 text-right" title="False negatives">FN</th>
+        </tr>
+      </thead>
+      <tbody>
+        {Object.entries(rows).map(([lang, b]) => (
+          <tr key={lang}>
+            <td className="px-4 py-2.5 font-bold">{LANG_NAMES[lang] ?? lang}</td>
+            <td className="px-3 py-2.5 text-right tabular-nums">{b.n}</td>
+            <td className="px-3 py-2.5">
+              <span className="flex items-center gap-2">
+                <span className="h-3.5 w-20 overflow-hidden rounded border-2 border-[var(--ink)] bg-[var(--paper)]">
+                  <span className="block h-full bg-[var(--ink)] transition-[width] duration-500" style={{ width: `${b.macro_f1 * 100}%` }} />
+                </span>
+                <b className="tabular-nums">{b.macro_f1.toFixed(3)}</b>
+              </span>
+            </td>
+            <td className="px-3 py-2.5 text-right tabular-nums">{pct(b.accuracy, 0)}</td>
+            <td className="px-3 py-2.5 text-right font-bold tabular-nums text-[var(--coral-ink)]">{b.confusion.fp}</td>
+            <td className="px-4 py-2.5 text-right font-bold tabular-nums text-[var(--coral-ink)]">{b.confusion.fn}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
   );
 }
 
